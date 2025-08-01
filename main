@@ -1,0 +1,2457 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TaskFlow Pro - Advanced Business Task Manager</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+        }
+        
+        .glass-effect {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        
+        .task-item {
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            transform-origin: center;
+        }
+        
+        .task-item:hover {
+            transform: translateY(-2px) scale(1.01);
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.15);
+        }
+        
+        .completed {
+            opacity: 0.7;
+            transform: scale(0.98);
+        }
+        
+        .fade-in {
+            animation: fadeInUp 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        
+        @keyframes fadeInUp {
+            from { 
+                opacity: 0; 
+                transform: translateY(30px) scale(0.95); 
+            }
+            to { 
+                opacity: 1; 
+                transform: translateY(0) scale(1); 
+            }
+        }
+        
+        .priority-high { 
+            border-left: 6px solid #ef4444; 
+            background: linear-gradient(135deg, #fef2f2, #ffffff);
+            box-shadow: 0 8px 32px rgba(239, 68, 68, 0.15);
+        }
+        
+        .priority-medium { 
+            border-left: 6px solid #f59e0b; 
+            background: linear-gradient(135deg, #fffbeb, #ffffff);
+            box-shadow: 0 8px 32px rgba(245, 158, 11, 0.15);
+        }
+        
+        .priority-low { 
+            border-left: 6px solid #10b981; 
+            background: linear-gradient(135deg, #f0fdf4, #ffffff);
+            box-shadow: 0 8px 32px rgba(16, 185, 129, 0.15);
+        }
+        
+        .category-meeting { 
+            background: linear-gradient(135deg, #3b82f6, #1e40af); 
+            box-shadow: 0 4px 20px rgba(59, 130, 246, 0.4);
+        }
+        
+        .category-project { 
+            background: linear-gradient(135deg, #8b5cf6, #7c3aed); 
+            box-shadow: 0 4px 20px rgba(139, 92, 246, 0.4);
+        }
+        
+        .category-admin { 
+            background: linear-gradient(135deg, #06b6d4, #0891b2); 
+            box-shadow: 0 4px 20px rgba(6, 182, 212, 0.4);
+        }
+        
+        .category-client { 
+            background: linear-gradient(135deg, #10b981, #059669); 
+            box-shadow: 0 4px 20px rgba(16, 185, 129, 0.4);
+        }
+        
+        .category-personal { 
+            background: linear-gradient(135deg, #f59e0b, #d97706); 
+            box-shadow: 0 4px 20px rgba(245, 158, 11, 0.4);
+        }
+        
+        .priority-indicator {
+            position: absolute;
+            top: 12px;
+            right: 12px;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            animation: pulse 2s infinite;
+            box-shadow: 0 0 10px rgba(239, 68, 68, 0.5);
+        }
+        
+        .priority-high .priority-indicator { 
+            background: linear-gradient(135deg, #ef4444, #dc2626); 
+        }
+        .priority-medium .priority-indicator { 
+            background: linear-gradient(135deg, #f59e0b, #d97706); 
+        }
+        .priority-low .priority-indicator { 
+            background: linear-gradient(135deg, #10b981, #059669); 
+        }
+        
+        @keyframes pulse {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.7; transform: scale(1.1); }
+        }
+        
+        .edit-form {
+            background: linear-gradient(135deg, #f8fafc, #ffffff);
+            border: 2px solid #3b82f6;
+            border-radius: 12px;
+            padding: 16px;
+            box-shadow: 0 10px 40px rgba(59, 130, 246, 0.2);
+            animation: editFormAppear 0.3s ease-out;
+        }
+        
+        @keyframes editFormAppear {
+            from { opacity: 0; transform: scale(0.95); }
+            to { opacity: 1; transform: scale(1); }
+        }
+        
+        .floating-button {
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            border: none;
+            font-size: 24px;
+            cursor: pointer;
+            box-shadow: 0 10px 30px rgba(102, 126, 234, 0.4);
+            transition: all 0.3s ease;
+            z-index: 1000;
+        }
+        
+        .floating-button:hover {
+            transform: scale(1.1);
+            box-shadow: 0 15px 40px rgba(102, 126, 234, 0.6);
+        }
+        
+        .progress-ring {
+            transform: rotate(-90deg);
+        }
+        
+        .progress-ring-circle {
+            transition: stroke-dashoffset 0.5s ease-in-out;
+        }
+        
+        .notification {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            padding: 16px 24px;
+            border-radius: 12px;
+            color: white;
+            font-weight: 500;
+            z-index: 1000;
+            animation: slideInRight 0.4s ease-out;
+        }
+        
+        @keyframes slideInRight {
+            from { transform: translateX(100%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+        
+        .success { background: linear-gradient(135deg, #10b981, #059669); }
+        .error { background: linear-gradient(135deg, #ef4444, #dc2626); }
+        .info { background: linear-gradient(135deg, #3b82f6, #1e40af); }
+        .warning { background: linear-gradient(135deg, #f59e0b, #d97706); }
+        
+        .stats-card {
+            background: linear-gradient(135deg, rgba(255,255,255,0.9), rgba(255,255,255,0.7));
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255,255,255,0.3);
+            transition: all 0.3s ease;
+        }
+        
+        .stats-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+        }
+        
+        .drag-over {
+            border: 2px dashed #3b82f6;
+            background: rgba(59, 130, 246, 0.05);
+        }
+        
+        .task-dragging {
+            opacity: 0.5;
+            transform: rotate(5deg);
+        }
+        
+        .smart-suggestions {
+            background: linear-gradient(135deg, #fef3c7, #fbbf24);
+            border: 1px solid #f59e0b;
+            border-radius: 8px;
+            padding: 12px;
+            margin-top: 8px;
+            animation: slideDown 0.3s ease-out;
+        }
+        
+        @keyframes slideDown {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .time-tracker {
+            background: linear-gradient(135deg, #ddd6fe, #c4b5fd);
+            border-radius: 8px;
+            padding: 8px 12px;
+            font-size: 12px;
+            font-weight: 600;
+            color: #5b21b6;
+        }
+        
+        .smart-badge {
+            background: linear-gradient(135deg, #ec4899, #be185d);
+            color: white;
+            padding: 4px 8px;
+            border-radius: 12px;
+            font-size: 10px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        
+        .pomodoro-timer {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: linear-gradient(135deg, rgba(255,255,255,0.95), rgba(255,255,255,0.9));
+            backdrop-filter: blur(20px);
+            border: 2px solid rgba(255,255,255,0.3);
+            border-radius: 24px;
+            padding: 40px;
+            box-shadow: 0 25px 50px rgba(0,0,0,0.2);
+            z-index: 2000;
+            text-align: center;
+            min-width: 400px;
+        }
+        
+        .pomodoro-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            z-index: 1999;
+        }
+        
+        .timer-display {
+            font-size: 4rem;
+            font-weight: 800;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin: 20px 0;
+        }
+        
+        .focus-mode-active {
+            filter: blur(2px);
+            pointer-events: none;
+        }
+        
+        .smart-action-active {
+            background: linear-gradient(135deg, #3b82f6, #1e40af);
+            color: white;
+            transform: scale(1.02);
+        }
+        
+        .overdue-task {
+            border: 2px solid #ef4444;
+            background: linear-gradient(135deg, #fef2f2, #fee2e2);
+            animation: urgentPulse 2s infinite;
+        }
+        
+        @keyframes urgentPulse {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.4); }
+            50% { box-shadow: 0 0 0 10px rgba(239, 68, 68, 0); }
+        }
+        
+        .session-type-selector {
+            display: flex;
+            gap: 8px;
+            margin: 20px 0;
+            justify-content: center;
+        }
+        
+        .session-type-btn {
+            padding: 8px 16px;
+            border: 2px solid #e5e7eb;
+            border-radius: 8px;
+            background: white;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 14px;
+            font-weight: 500;
+        }
+        
+        .session-type-btn.active {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            border-color: #667eea;
+        }
+        
+        .hidden-task {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <!-- Header -->
+    <header class="glass-effect shadow-xl border-b border-white/20">
+        <div class="max-w-7xl mx-auto px-6 py-6">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center space-x-4">
+                    <div class="w-14 h-14 bg-gradient-to-br from-blue-600 to-purple-600 rounded-xl flex items-center justify-center shadow-lg">
+                        <span class="text-white font-bold text-xl">🚀</span>
+                    </div>
+                    <div>
+                        <h1 class="text-3xl font-bold bg-gradient-to-r from-gray-900 to-gray-600 bg-clip-text text-transparent">TaskFlow Pro</h1>
+                        <p class="text-sm text-gray-600 font-medium">Smart Business Task Management</p>
+                        <span class="smart-badge">Smart Enhanced</span>
+                    </div>
+                </div>
+                <div class="flex items-center space-x-6">
+                    <div class="text-right">
+                        <div class="text-lg font-bold text-gray-900" id="currentDate"></div>
+                        <div class="text-sm text-gray-500">Today's Focus Session</div>
+                        <div class="time-tracker mt-1" id="sessionTimer">00:00:00</div>
+                    </div>
+                    <div class="flex items-center space-x-2">
+                        <div class="w-16 h-16">
+                            <svg class="progress-ring w-16 h-16">
+                                <circle class="text-gray-200" stroke-width="4" stroke="currentColor" fill="transparent" r="28" cx="32" cy="32"/>
+                                <circle class="progress-ring-circle text-blue-600" stroke-width="4" stroke-dasharray="175.93" stroke-dashoffset="175.93" stroke-linecap="round" stroke="currentColor" fill="transparent" r="28" cx="32" cy="32" id="progressRing"/>
+                            </svg>
+                        </div>
+                        <div class="text-sm">
+                            <div class="font-bold text-gray-900" id="progressPercent">0%</div>
+                            <div class="text-gray-500">Complete</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <div class="max-w-7xl mx-auto px-6 py-8">
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+            <!-- Main Content -->
+            <div class="lg:col-span-2 space-y-6">
+                <!-- AI Text Import -->
+                <div class="glass-effect rounded-2xl shadow-xl border border-white/20 p-8">
+                    <div class="flex items-center justify-between mb-6">
+                        <div>
+                            <h2 class="text-2xl font-bold text-gray-900 mb-2">🧠 Smart Task Extraction</h2>
+                            <p class="text-gray-600">Paste any business text - emails, meeting notes, project plans. Our smart system will intelligently extract actionable tasks.</p>
+                        </div>
+                        <div class="flex items-center space-x-2">
+                            <button onclick="pasteFromClipboard()" class="bg-purple-600 text-white px-4 py-2 rounded-lg hover:bg-purple-700 transition-colors text-sm font-medium">
+                                📋 Paste
+                            </button>
+                            <button onclick="clearInput()" class="bg-gray-600 text-white px-4 py-2 rounded-lg hover:bg-gray-700 transition-colors text-sm font-medium">
+                                🗑️ Clear
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div class="relative">
+                        <textarea 
+                            id="textInput" 
+                            placeholder="📝 Example: 'Team meeting tomorrow at 2 PM to discuss Q4 budget. Need to prepare presentation slides, review financial reports, and follow up with marketing team about campaign performance. Also schedule client call for next week and update project timeline.'"
+                            class="w-full h-40 p-6 border-2 border-gray-200 rounded-xl focus:ring-4 focus:ring-blue-500/20 focus:border-blue-500 resize-none text-sm leading-relaxed transition-all duration-300"
+                            oninput="analyzeText()"
+                        ></textarea>
+                        <div class="absolute bottom-4 right-4 text-xs text-gray-400" id="charCount">0 characters</div>
+                    </div>
+                    
+                    <div id="smartSuggestions" class="hidden smart-suggestions">
+                        <div class="flex items-center space-x-2 mb-2">
+                            <span class="text-amber-600">💡</span>
+                            <span class="font-semibold text-amber-800">Smart Suggestions</span>
+                        </div>
+                        <div id="suggestionsList" class="text-sm text-amber-700"></div>
+                    </div>
+                    
+                    <div class="flex items-center justify-between mt-6">
+                        <div class="flex items-center space-x-4">
+                            <button 
+                                onclick="createTodoList()" 
+                                class="bg-gradient-to-r from-blue-600 to-purple-600 text-white px-8 py-3 rounded-xl font-semibold hover:from-blue-700 hover:to-purple-700 transition-all duration-300 shadow-lg hover:shadow-xl transform hover:scale-105"
+                            >
+                                ✨ Extract Tasks Smartly
+                            </button>
+                            <div class="text-sm text-gray-500" id="extractionStatus">Ready to extract tasks</div>
+                        </div>
+                        <div class="text-xs text-gray-400">
+                            💡 Tip: Use Ctrl+Enter to quick extract
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Task List -->
+                <div id="todoContainer" class="hidden glass-effect rounded-2xl shadow-xl border border-white/20">
+                    <div class="p-8 border-b border-gray-100">
+                        <div class="flex items-center justify-between mb-6">
+                            <div class="flex items-center space-x-3">
+                                <h2 class="text-2xl font-bold text-gray-900">📋 Active Tasks</h2>
+                                <span class="bg-blue-100 text-blue-800 px-3 py-1 rounded-full text-sm font-semibold" id="taskCounter">0 tasks</span>
+                                <span id="activeFilterBadge" class="hidden bg-green-100 text-green-800 px-3 py-1 rounded-full text-sm font-semibold"></span>
+                            </div>
+                            <div class="flex items-center space-x-4">
+                                <select id="filterPriority" onchange="filterTasks()" class="text-sm border-2 border-gray-200 rounded-lg px-4 py-2 focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                                    <option value="">🎯 All Priorities</option>
+                                    <option value="high">🔴 High Priority</option>
+                                    <option value="medium">🟡 Medium Priority</option>
+                                    <option value="low">🟢 Low Priority</option>
+                                </select>
+                                <select id="filterCategory" onchange="filterTasks()" class="text-sm border-2 border-gray-200 rounded-lg px-4 py-2 focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                                    <option value="">📁 All Categories</option>
+                                    <option value="meeting">👥 Meetings</option>
+                                    <option value="project">📊 Projects</option>
+                                    <option value="admin">📋 Admin</option>
+                                    <option value="client">🤝 Client Work</option>
+                                    <option value="personal">👤 Personal</option>
+                                </select>
+                                <button onclick="clearAllFilters()" class="bg-gray-100 text-gray-700 px-4 py-2 rounded-lg hover:bg-gray-200 transition-colors text-sm font-medium">
+                                    🔄 Clear Filters
+                                </button>
+                                <button onclick="toggleBulkActions()" class="bg-gray-100 text-gray-700 px-4 py-2 rounded-lg hover:bg-gray-200 transition-colors text-sm font-medium">
+                                    ⚙️ Bulk Actions
+                                </button>
+                            </div>
+                        </div>
+                        
+                        <!-- Quick Add Task -->
+                        <div class="bg-gradient-to-r from-green-50 to-blue-50 rounded-xl p-6 border-2 border-dashed border-green-200">
+                            <div class="flex gap-4 mb-3">
+                                <input 
+                                    type="text" 
+                                    id="quickTaskInput" 
+                                    placeholder="✍️ Add a new task... (e.g., 'Call client about project update')"
+                                    class="flex-1 p-3 border-2 border-gray-200 rounded-lg focus:ring-4 focus:ring-green-500/20 focus:border-green-500 text-sm transition-all duration-300"
+                                    onkeypress="handleQuickTaskEnter(event)"
+                                >
+                                <select id="quickPriority" class="border-2 border-gray-200 rounded-lg px-4 py-3 text-sm focus:ring-2 focus:ring-green-500 focus:border-green-500">
+                                    <option value="medium">🟡 Medium</option>
+                                    <option value="high">🔴 High</option>
+                                    <option value="low">🟢 Low</option>
+                                </select>
+                                <select id="quickCategory" class="border-2 border-gray-200 rounded-lg px-4 py-3 text-sm focus:ring-2 focus:ring-green-500 focus:border-green-500">
+                                    <option value="project">📊 Project</option>
+                                    <option value="meeting">👥 Meeting</option>
+                                    <option value="admin">📋 Admin</option>
+                                    <option value="client">🤝 Client</option>
+                                    <option value="personal">👤 Personal</option>
+                                </select>
+                                <button 
+                                    onclick="addQuickTask()" 
+                                    class="bg-gradient-to-r from-green-600 to-emerald-600 text-white px-6 py-3 rounded-lg hover:from-green-700 hover:to-emerald-700 transition-all duration-300 text-sm font-semibold shadow-lg hover:shadow-xl transform hover:scale-105"
+                                >
+                                    ➕ Add Task
+                                </button>
+                            </div>
+                            <div class="flex items-center space-x-4 text-xs text-gray-500">
+                                <span>💡 Pro tip: Use @ for mentions, # for tags</span>
+                                <span>⏰ Add due dates with "due tomorrow" or "by Friday"</span>
+                            </div>
+                        </div>
+
+                        <!-- Bulk Actions Panel -->
+                        <div id="bulkActionsPanel" class="hidden mt-4 bg-gray-50 rounded-xl p-4 border-2 border-gray-200">
+                            <div class="flex items-center justify-between">
+                                <div class="flex items-center space-x-4">
+                                    <input type="checkbox" id="selectAll" onchange="toggleSelectAll()" class="w-4 h-4 text-blue-600 rounded">
+                                    <label for="selectAll" class="text-sm font-medium text-gray-700">Select All</label>
+                                    <span class="text-xs text-gray-500" id="selectedCount">0 selected</span>
+                                </div>
+                                <div class="flex items-center space-x-2">
+                                    <button onclick="bulkComplete()" class="bg-green-600 text-white px-3 py-1 rounded text-xs hover:bg-green-700">✓ Complete</button>
+                                    <button onclick="bulkDelete()" class="bg-red-600 text-white px-3 py-1 rounded text-xs hover:bg-red-700">🗑️ Delete</button>
+                                    <button onclick="bulkChangePriority()" class="bg-blue-600 text-white px-3 py-1 rounded text-xs hover:bg-blue-700">🎯 Priority</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div id="todoList" class="p-8 space-y-4">
+                        <!-- Tasks will be generated here -->
+                    </div>
+                    
+                    <div class="p-8 border-t border-gray-100 bg-gradient-to-r from-gray-50 to-blue-50">
+                        <div class="flex flex-wrap gap-3">
+                            <button 
+                                onclick="clearCompleted()" 
+                                class="bg-gradient-to-r from-red-600 to-pink-600 text-white px-6 py-3 rounded-lg hover:from-red-700 hover:to-pink-700 transition-all duration-300 text-sm font-semibold shadow-lg hover:shadow-xl transform hover:scale-105"
+                            >
+                                🗑️ Clear Completed
+                            </button>
+                            <button 
+                                onclick="exportTasks()" 
+                                class="bg-gradient-to-r from-purple-600 to-indigo-600 text-white px-6 py-3 rounded-lg hover:from-purple-700 hover:to-indigo-700 transition-all duration-300 text-sm font-semibold shadow-lg hover:shadow-xl transform hover:scale-105"
+                            >
+                                📤 Export Tasks
+                            </button>
+                            <button 
+                                onclick="sortTasks()" 
+                                class="bg-gradient-to-r from-gray-600 to-slate-600 text-white px-6 py-3 rounded-lg hover:from-gray-700 hover:to-slate-700 transition-all duration-300 text-sm font-semibold shadow-lg hover:shadow-xl transform hover:scale-105"
+                            >
+                                🔄 Smart Sort
+                            </button>
+                            <button 
+                                onclick="generateReport()" 
+                                class="bg-gradient-to-r from-emerald-600 to-teal-600 text-white px-6 py-3 rounded-lg hover:from-emerald-700 hover:to-teal-700 transition-all duration-300 text-sm font-semibold shadow-lg hover:shadow-xl transform hover:scale-105"
+                            >
+                                📊 Generate Report
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Enhanced Sidebar -->
+            <div class="space-y-6">
+                <!-- Advanced Stats -->
+                <div class="stats-card rounded-2xl shadow-xl p-6">
+                    <h3 class="text-xl font-bold text-gray-900 mb-6 flex items-center">
+                        📊 Performance Dashboard
+                        <span class="ml-2 bg-green-100 text-green-800 px-2 py-1 rounded-full text-xs font-semibold">Live</span>
+                    </h3>
+                    <div class="space-y-4">
+                        <div class="flex justify-between items-center p-3 bg-gradient-to-r from-blue-50 to-indigo-50 rounded-lg">
+                            <div class="flex items-center space-x-2">
+                                <span class="text-blue-600">📝</span>
+                                <span class="text-sm font-medium text-gray-700">Total Tasks</span>
+                            </div>
+                            <span class="font-bold text-xl text-blue-600" id="totalCount">0</span>
+                        </div>
+                        <div class="flex justify-between items-center p-3 bg-gradient-to-r from-green-50 to-emerald-50 rounded-lg">
+                            <div class="flex items-center space-x-2">
+                                <span class="text-green-600">✅</span>
+                                <span class="text-sm font-medium text-gray-700">Completed</span>
+                            </div>
+                            <span class="font-bold text-xl text-green-600" id="completedCount">0</span>
+                        </div>
+                        <div class="flex justify-between items-center p-3 bg-gradient-to-r from-red-50 to-pink-50 rounded-lg">
+                            <div class="flex items-center space-x-2">
+                                <span class="text-red-600">🔥</span>
+                                <span class="text-sm font-medium text-gray-700">High Priority</span>
+                            </div>
+                            <span class="font-bold text-xl text-red-600" id="highPriorityCount">0</span>
+                        </div>
+                        <div class="flex justify-between items-center p-3 bg-gradient-to-r from-purple-50 to-violet-50 rounded-lg">
+                            <div class="flex items-center space-x-2">
+                                <span class="text-purple-600">⚡</span>
+                                <span class="text-sm font-medium text-gray-700">Productivity Score</span>
+                            </div>
+                            <span class="font-bold text-xl text-purple-600" id="productivityScore">0%</span>
+                        </div>
+                        
+                        <!-- Enhanced Progress Bar -->
+                        <div class="mt-6">
+                            <div class="flex justify-between items-center mb-2">
+                                <span class="text-sm font-medium text-gray-700">Daily Progress</span>
+                                <span class="text-sm font-bold text-blue-600" id="progressText">0% Complete</span>
+                            </div>
+                            <div class="w-full bg-gray-200 rounded-full h-3 overflow-hidden">
+                                <div class="bg-gradient-to-r from-blue-600 to-purple-600 h-3 rounded-full transition-all duration-500 ease-out" id="progressBar" style="width: 0%"></div>
+                            </div>
+                        </div>
+                        
+                        <!-- Time Tracking -->
+                        <div class="mt-4 p-3 bg-gradient-to-r from-amber-50 to-orange-50 rounded-lg">
+                            <div class="flex justify-between items-center">
+                                <span class="text-sm font-medium text-gray-700">⏱️ Time Focused</span>
+                                <span class="font-bold text-amber-600" id="focusTime">0h 0m</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Enhanced Categories -->
+                <div class="stats-card rounded-2xl shadow-xl p-6">
+                    <h3 class="text-xl font-bold text-gray-900 mb-6">🏷️ Category Breakdown</h3>
+                    <div class="space-y-3" id="categoryStats">
+                        <!-- Category stats will be generated here -->
+                    </div>
+                </div>
+
+                <!-- Smart Actions -->
+                <div class="stats-card rounded-2xl shadow-xl p-6">
+                    <h3 class="text-xl font-bold text-gray-900 mb-6">⚡ Smart Actions</h3>
+                    <div class="space-y-3">
+                        <button id="focusModeBtn" onclick="toggleFocusMode()" class="w-full text-left px-4 py-3 text-sm text-gray-700 hover:bg-gradient-to-r hover:from-red-50 hover:to-pink-50 rounded-lg transition-all duration-300 flex items-center justify-between">
+                            <div class="flex items-center space-x-3">
+                                <span class="text-red-500">🔴</span>
+                                <span class="font-medium">Focus Mode (High Priority)</span>
+                            </div>
+                            <span id="focusModeStatus" class="text-xs text-gray-400">OFF</span>
+                        </button>
+                        <button id="todayBtn" onclick="showTodaysTasks()" class="w-full text-left px-4 py-3 text-sm text-gray-700 hover:bg-gradient-to-r hover:from-blue-50 hover:to-indigo-50 rounded-lg transition-all duration-300 flex items-center space-x-3">
+                            <span class="text-blue-500">📅</span>
+                            <span class="font-medium">Today's Schedule</span>
+                        </button>
+                        <button id="urgentBtn" onclick="showUrgentTasks()" class="w-full text-left px-4 py-3 text-sm text-gray-700 hover:bg-gradient-to-r hover:from-orange-50 hover:to-amber-50 rounded-lg transition-all duration-300 flex items-center justify-between">
+                            <div class="flex items-center space-x-3">
+                                <span class="text-orange-500">⏰</span>
+                                <span class="font-medium">Urgent Review</span>
+                            </div>
+                            <span id="urgentCount" class="text-xs bg-red-100 text-red-800 px-2 py-1 rounded-full">0</span>
+                        </button>
+                        <button id="pomodoroBtn" onclick="togglePomodoroTimer()" class="w-full text-left px-4 py-3 text-sm text-gray-700 hover:bg-gradient-to-r hover:from-green-50 hover:to-emerald-50 rounded-lg transition-all duration-300 flex items-center justify-between">
+                            <div class="flex items-center space-x-3">
+                                <span class="text-green-500">🍅</span>
+                                <span class="font-medium">Pomodoro Timer</span>
+                            </div>
+                            <span id="pomodoroStatus" class="text-xs text-gray-400">START</span>
+                        </button>
+                        <button onclick="generateInsights()" class="w-full text-left px-4 py-3 text-sm text-gray-700 hover:bg-gradient-to-r hover:from-purple-50 hover:to-violet-50 rounded-lg transition-all duration-300 flex items-center space-x-3">
+                            <span class="text-purple-500">🧠</span>
+                            <span class="font-medium">Smart Productivity Insights</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Smart Insights Section -->
+                <div class="stats-card rounded-2xl shadow-xl p-6">
+                    <div class="flex items-center justify-between mb-6">
+                        <h3 class="text-xl font-bold text-gray-900 flex items-center">
+                            🧠 Smart Insights
+                            <span class="ml-2 bg-gradient-to-r from-purple-500 to-pink-500 text-white px-2 py-1 rounded-full text-xs font-semibold">INTELLIGENT</span>
+                        </h3>
+                        <button onclick="refreshInsights()" class="text-purple-600 hover:text-purple-800 transition-colors p-2 rounded-lg hover:bg-purple-50" title="Refresh insights">
+                            <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
+                                <path fill-rule="evenodd" d="M4 2a1 1 0 011 1v2.101a7.002 7.002 0 0111.601 2.566 1 1 0 11-1.885.666A5.002 5.002 0 005.999 7H9a1 1 0 010 2H4a1 1 0 01-1-1V3a1 1 0 011-1zm.008 9.057a1 1 0 011.276.61A5.002 5.002 0 0014.001 13H11a1 1 0 110-2h5a1 1 0 011 1v5a1 1 0 11-2 0v-2.101a7.002 7.002 0 01-11.601-2.566 1 1 0 01.61-1.276z" clip-rule="evenodd"></path>
+                            </svg>
+                        </button>
+                    </div>
+                    
+                    <!-- Productivity Score Card -->
+                    <div class="bg-gradient-to-r from-purple-50 to-pink-50 rounded-xl p-4 mb-4 border-2 border-purple-100">
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="text-sm font-semibold text-purple-800">Productivity Health</span>
+                            <div class="flex items-center space-x-1">
+                                <div class="w-2 h-2 bg-green-500 rounded-full animate-pulse"></div>
+                                <span class="text-xs text-gray-600">Smart Analysis</span>
+                            </div>
+                        </div>
+                        <div class="flex items-center space-x-3">
+                            <div class="text-3xl font-bold text-purple-600" id="smartProductivityScore">0%</div>
+                            <div class="flex-1">
+                                <div class="w-full bg-purple-200 rounded-full h-2">
+                                    <div class="bg-gradient-to-r from-purple-600 to-pink-600 h-2 rounded-full transition-all duration-500" id="smartProductivityBar" style="width: 0%"></div>
+                                </div>
+                                <div class="text-xs text-purple-700 mt-1" id="productivityStatus">Processing...</div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Smart Recommendations -->
+                    <div id="smartInsightsList" class="space-y-3">
+                        <div class="text-gray-500 text-center py-4 text-sm">
+                            <div class="animate-pulse">🧠 Smart system is analyzing your productivity patterns...</div>
+                        </div>
+                    </div>
+                    
+                    <!-- Quick Actions from Smart System -->
+                    <div class="mt-4 pt-4 border-t border-gray-200">
+                        <div class="text-xs font-semibold text-gray-600 mb-2">🎯 SMART ACTIONS</div>
+                        <div id="smartQuickActions" class="flex flex-wrap gap-2">
+                            <!-- Smart suggested actions will appear here -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Recent Activity -->
+                <div class="stats-card rounded-2xl shadow-xl p-6">
+                    <h3 class="text-xl font-bold text-gray-900 mb-6">📈 Recent Activity</h3>
+                    <div id="recentActivity" class="space-y-2 text-sm">
+                        <div class="text-gray-500 text-center py-4">No recent activity</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Empty State -->
+        <div id="emptyState" class="text-center py-16">
+            <div class="text-8xl mb-6">🚀</div>
+            <h3 class="text-3xl font-bold text-white mb-4">Ready to supercharge your productivity?</h3>
+            <p class="text-xl text-white/80 mb-8">Import tasks from any business text and let AI organize your workflow</p>
+            <button onclick="document.getElementById('textInput').focus()" class="bg-white text-purple-600 px-8 py-4 rounded-xl font-bold text-lg hover:bg-gray-100 transition-all duration-300 shadow-xl hover:shadow-2xl transform hover:scale-105">
+                🎯 Get Started Now
+            </button>
+        </div>
+    </div>
+
+    <!-- Floating Action Button -->
+    <button class="floating-button" onclick="addQuickTask()" title="Quick Add Task">
+        ➕
+    </button>
+
+    <!-- Pomodoro Timer Modal -->
+    <div id="pomodoroModal" class="hidden">
+        <div class="pomodoro-overlay" onclick="closePomodoroModal()"></div>
+        <div class="pomodoro-timer">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-2xl font-bold text-gray-900">🍅 Focus Session</h3>
+                <button onclick="closePomodoroModal()" class="text-gray-400 hover:text-gray-600 text-2xl">&times;</button>
+            </div>
+            
+            <div class="session-type-selector">
+                <button class="session-type-btn active" data-type="pomodoro" onclick="selectSessionType('pomodoro')">
+                    🍅 Pomodoro (25m)
+                </button>
+                <button class="session-type-btn" data-type="short-break" onclick="selectSessionType('short-break')">
+                    ☕ Short Break (5m)
+                </button>
+                <button class="session-type-btn" data-type="long-break" onclick="selectSessionType('long-break')">
+                    🛋️ Long Break (15m)
+                </button>
+                <button class="session-type-btn" data-type="custom" onclick="selectSessionType('custom')">
+                    ⚙️ Custom
+                </button>
+            </div>
+            
+            <div id="customTimeInput" class="hidden mb-4">
+                <input type="number" id="customMinutes" placeholder="Minutes" min="1" max="120" class="w-20 p-2 border rounded text-center">
+                <span class="text-gray-600 ml-2">minutes</span>
+            </div>
+            
+            <div class="timer-display" id="timerDisplay">25:00</div>
+            
+            <div class="flex items-center justify-center space-x-4 mb-6">
+                <button id="startPauseBtn" onclick="toggleTimer()" class="bg-gradient-to-r from-green-600 to-emerald-600 text-white px-8 py-3 rounded-xl font-semibold hover:from-green-700 hover:to-emerald-700 transition-all duration-300 shadow-lg">
+                    ▶️ Start
+                </button>
+                <button onclick="resetTimer()" class="bg-gradient-to-r from-gray-600 to-slate-600 text-white px-6 py-3 rounded-xl font-semibold hover:from-gray-700 hover:to-slate-700 transition-all duration-300 shadow-lg">
+                    🔄 Reset
+                </button>
+            </div>
+            
+            <div class="text-sm text-gray-600 text-center">
+                <div id="sessionInfo">Ready to start your focus session!</div>
+                <div class="mt-2">
+                    <span class="font-semibold">Sessions completed today: </span>
+                    <span id="sessionsCompleted" class="text-green-600 font-bold">0</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Notification Container -->
+    <div id="notificationContainer"></div>
+
+    <script>
+        let tasks = [];
+        let taskIdCounter = 0;
+        let currentFilter = { priority: '', category: '', smart: '' };
+        let currentlyEditing = null;
+        let selectedTasks = new Set();
+        let sessionStartTime = Date.now();
+        let focusTime = 0;
+        let recentActivities = [];
+        
+        // Pomodoro Timer Variables
+        let pomodoroTimer = null;
+        let currentSessionType = 'pomodoro';
+        let timeRemaining = 25 * 60; // 25 minutes in seconds
+        let isTimerRunning = false;
+        let sessionsCompleted = 0;
+        
+        // Smart Actions State
+        let focusModeActive = false;
+        let currentSmartFilter = null;
+
+        // Session Types Configuration
+        const sessionTypes = {
+            'pomodoro': { duration: 25 * 60, name: 'Pomodoro', emoji: '🍅' },
+            'short-break': { duration: 5 * 60, name: 'Short Break', emoji: '☕' },
+            'long-break': { duration: 15 * 60, name: 'Long Break', emoji: '🛋️' },
+            'custom': { duration: 25 * 60, name: 'Custom', emoji: '⚙️' }
+        };
+
+        // Initialize
+        document.getElementById('currentDate').textContent = new Date().toLocaleDateString('en-US', { 
+            weekday: 'long', 
+            year: 'numeric', 
+            month: 'long', 
+            day: 'numeric' 
+        });
+
+        // Start session timer
+        setInterval(updateSessionTimer, 1000);
+
+        function updateSessionTimer() {
+            const elapsed = Date.now() - sessionStartTime;
+            const hours = Math.floor(elapsed / 3600000);
+            const minutes = Math.floor((elapsed % 3600000) / 60000);
+            const seconds = Math.floor((elapsed % 60000) / 1000);
+            document.getElementById('sessionTimer').textContent = 
+                `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+        }
+
+        function showNotification(message, type = 'success') {
+            const notification = document.createElement('div');
+            notification.className = `notification ${type}`;
+            notification.textContent = message;
+            document.getElementById('notificationContainer').appendChild(notification);
+            
+            setTimeout(() => {
+                notification.remove();
+            }, 4000);
+        }
+
+        function addRecentActivity(activity) {
+            recentActivities.unshift({
+                text: activity,
+                timestamp: new Date(),
+                id: Date.now()
+            });
+            
+            if (recentActivities.length > 5) {
+                recentActivities = recentActivities.slice(0, 5);
+            }
+            
+            updateRecentActivity();
+        }
+
+        function updateRecentActivity() {
+            const container = document.getElementById('recentActivity');
+            if (recentActivities.length === 0) {
+                container.innerHTML = '<div class="text-gray-500 text-center py-4">No recent activity</div>';
+                return;
+            }
+            
+            container.innerHTML = recentActivities.map(activity => `
+                <div class="flex items-center space-x-2 p-2 bg-gray-50 rounded-lg">
+                    <span class="text-xs text-gray-500">${activity.timestamp.toLocaleTimeString()}</span>
+                    <span class="text-xs text-gray-700">${activity.text}</span>
+                </div>
+            `).join('');
+        }
+
+        // Enhanced Smart Actions
+        function toggleFocusMode() {
+            focusModeActive = !focusModeActive;
+            const btn = document.getElementById('focusModeBtn');
+            const status = document.getElementById('focusModeStatus');
+            
+            if (focusModeActive) {
+                btn.classList.add('smart-action-active');
+                status.textContent = 'ON';
+                currentFilter.smart = 'focus';
+                showNotification('Focus Mode activated! Showing only high priority tasks.', 'info');
+                addRecentActivity('Activated Focus Mode');
+            } else {
+                btn.classList.remove('smart-action-active');
+                status.textContent = 'OFF';
+                currentFilter.smart = '';
+                showNotification('Focus Mode deactivated.', 'info');
+                addRecentActivity('Deactivated Focus Mode');
+            }
+            
+            renderTodoList();
+        }
+
+        function showTodaysTasks() {
+            clearSmartFilters();
+            currentFilter.smart = 'today';
+            document.getElementById('todayBtn').classList.add('smart-action-active');
+            showNotification('Showing today\'s tasks', 'info');
+            addRecentActivity('Viewed today\'s tasks');
+            renderTodoList();
+        }
+
+        function showUrgentTasks() {
+            clearSmartFilters();
+            currentFilter.smart = 'urgent';
+            document.getElementById('urgentBtn').classList.add('smart-action-active');
+            showNotification('Showing urgent tasks that need immediate attention', 'warning');
+            addRecentActivity('Reviewed urgent tasks');
+            renderTodoList();
+        }
+
+        function clearSmartFilters() {
+            document.getElementById('focusModeBtn').classList.remove('smart-action-active');
+            document.getElementById('todayBtn').classList.remove('smart-action-active');
+            document.getElementById('urgentBtn').classList.remove('smart-action-active');
+            document.getElementById('focusModeStatus').textContent = 'OFF';
+            focusModeActive = false;
+        }
+
+        function clearAllFilters() {
+            currentFilter = { priority: '', category: '', smart: '' };
+            document.getElementById('filterPriority').value = '';
+            document.getElementById('filterCategory').value = '';
+            document.getElementById('activeFilterBadge').classList.add('hidden');
+            clearSmartFilters();
+            renderTodoList();
+            showNotification('All filters cleared', 'info');
+        }
+
+        // Enhanced Pomodoro Timer Functions
+        function togglePomodoroTimer() {
+            const modal = document.getElementById('pomodoroModal');
+            if (modal.classList.contains('hidden')) {
+                openPomodoroModal();
+            } else {
+                if (isTimerRunning) {
+                    pauseTimer();
+                } else {
+                    startTimer();
+                }
+            }
+        }
+
+        function openPomodoroModal() {
+            document.getElementById('pomodoroModal').classList.remove('hidden');
+            updateTimerDisplay();
+            updateSessionInfo();
+        }
+
+        function closePomodoroModal() {
+            document.getElementById('pomodoroModal').classList.add('hidden');
+            updatePomodoroButton();
+        }
+
+        function selectSessionType(type) {
+            // Remove active class from all buttons
+            document.querySelectorAll('.session-type-btn').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            
+            // Add active class to selected button
+            document.querySelector(`[data-type="${type}"]`).classList.add('active');
+            
+            currentSessionType = type;
+            
+            if (type === 'custom') {
+                document.getElementById('customTimeInput').classList.remove('hidden');
+            } else {
+                document.getElementById('customTimeInput').classList.add('hidden');
+                timeRemaining = sessionTypes[type].duration;
+            }
+            
+            updateTimerDisplay();
+            updateSessionInfo();
+        }
+
+        function toggleTimer() {
+            if (isTimerRunning) {
+                pauseTimer();
+            } else {
+                startTimer();
+            }
+        }
+
+        function startTimer() {
+            if (currentSessionType === 'custom') {
+                const customMinutes = document.getElementById('customMinutes').value;
+                if (customMinutes && customMinutes > 0) {
+                    timeRemaining = customMinutes * 60;
+                } else {
+                    showNotification('Please enter a valid number of minutes', 'error');
+                    return;
+                }
+            }
+            
+            isTimerRunning = true;
+            document.getElementById('startPauseBtn').innerHTML = '⏸️ Pause';
+            document.getElementById('startPauseBtn').classList.remove('from-green-600', 'to-emerald-600');
+            document.getElementById('startPauseBtn').classList.add('from-yellow-600', 'to-orange-600');
+            
+            pomodoroTimer = setInterval(() => {
+                timeRemaining--;
+                focusTime++;
+                updateTimerDisplay();
+                updateStats();
+                
+                if (timeRemaining <= 0) {
+                    completeSession();
+                }
+            }, 1000);
+            
+            updateSessionInfo();
+            updatePomodoroButton();
+            showNotification(`${sessionTypes[currentSessionType].name} session started!`, 'success');
+            addRecentActivity(`Started ${sessionTypes[currentSessionType].name} session`);
+        }
+
+        function pauseTimer() {
+            isTimerRunning = false;
+            clearInterval(pomodoroTimer);
+            pomodoroTimer = null;
+            
+            document.getElementById('startPauseBtn').innerHTML = '▶️ Resume';
+            document.getElementById('startPauseBtn').classList.remove('from-yellow-600', 'to-orange-600');
+            document.getElementById('startPauseBtn').classList.add('from-green-600', 'to-emerald-600');
+            
+            updatePomodoroButton();
+            showNotification('Timer paused', 'info');
+        }
+
+        function resetTimer() {
+            isTimerRunning = false;
+            clearInterval(pomodoroTimer);
+            pomodoroTimer = null;
+            
+            if (currentSessionType === 'custom') {
+                const customMinutes = document.getElementById('customMinutes').value;
+                timeRemaining = customMinutes ? customMinutes * 60 : 25 * 60;
+            } else {
+                timeRemaining = sessionTypes[currentSessionType].duration;
+            }
+            
+            document.getElementById('startPauseBtn').innerHTML = '▶️ Start';
+            document.getElementById('startPauseBtn').classList.remove('from-yellow-600', 'to-orange-600');
+            document.getElementById('startPauseBtn').classList.add('from-green-600', 'to-emerald-600');
+            
+            updateTimerDisplay();
+            updateSessionInfo();
+            updatePomodoroButton();
+            showNotification('Timer reset', 'info');
+        }
+
+        function completeSession() {
+            isTimerRunning = false;
+            clearInterval(pomodoroTimer);
+            pomodoroTimer = null;
+            
+            sessionsCompleted++;
+            document.getElementById('sessionsCompleted').textContent = sessionsCompleted;
+            
+            // Reset timer for next session
+            timeRemaining = sessionTypes[currentSessionType].duration;
+            document.getElementById('startPauseBtn').innerHTML = '▶️ Start';
+            document.getElementById('startPauseBtn').classList.remove('from-yellow-600', 'to-orange-600');
+            document.getElementById('startPauseBtn').classList.add('from-green-600', 'to-emerald-600');
+            
+            updateTimerDisplay();
+            updateSessionInfo();
+            updatePomodoroButton();
+            
+            // Show completion notification
+            const sessionName = sessionTypes[currentSessionType].name;
+            showNotification(`🎉 ${sessionName} session completed! Great work!`, 'success');
+            addRecentActivity(`Completed ${sessionName} session`);
+            
+            // Auto-suggest next session
+            if (currentSessionType === 'pomodoro') {
+                if (sessionsCompleted % 4 === 0) {
+                    showNotification('Time for a long break! 🛋️', 'info');
+                    selectSessionType('long-break');
+                } else {
+                    showNotification('Time for a short break! ☕', 'info');
+                    selectSessionType('short-break');
+                }
+            } else {
+                showNotification('Ready for another Pomodoro? 🍅', 'info');
+                selectSessionType('pomodoro');
+            }
+        }
+
+        function updateTimerDisplay() {
+            const minutes = Math.floor(timeRemaining / 60);
+            const seconds = timeRemaining % 60;
+            const display = `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+            document.getElementById('timerDisplay').textContent = display;
+        }
+
+        function updateSessionInfo() {
+            const sessionName = sessionTypes[currentSessionType].name;
+            const emoji = sessionTypes[currentSessionType].emoji;
+            
+            if (isTimerRunning) {
+                document.getElementById('sessionInfo').textContent = `${emoji} ${sessionName} session in progress...`;
+            } else {
+                document.getElementById('sessionInfo').textContent = `Ready to start your ${sessionName} session!`;
+            }
+        }
+
+        function updatePomodoroButton() {
+            const btn = document.getElementById('pomodoroBtn');
+            const status = document.getElementById('pomodoroStatus');
+            
+            if (isTimerRunning) {
+                btn.classList.add('smart-action-active');
+                status.textContent = 'RUNNING';
+            } else if (pomodoroTimer === null && timeRemaining < sessionTypes[currentSessionType].duration) {
+                status.textContent = 'PAUSED';
+            } else {
+                btn.classList.remove('smart-action-active');
+                status.textContent = 'START';
+            }
+        }
+
+        function analyzeText() {
+            const input = document.getElementById('textInput').value;
+            document.getElementById('charCount').textContent = `${input.length} characters`;
+            
+            if (input.length > 50) {
+                const suggestions = generateSmartSuggestions(input);
+                if (suggestions.length > 0) {
+                    document.getElementById('smartSuggestions').classList.remove('hidden');
+                    document.getElementById('suggestionsList').innerHTML = suggestions.map(s => `<div class="mb-1">• ${s}</div>`).join('');
+                }
+            } else {
+                document.getElementById('smartSuggestions').classList.add('hidden');
+            }
+        }
+
+        function generateSmartSuggestions(text) {
+            const suggestions = [];
+            const lowerText = text.toLowerCase();
+            
+            // Meeting-related suggestions
+            if (lowerText.match(/\b(meeting|call|presentation|demo|interview|conference)\b/)) {
+                suggestions.push('💡 Meeting detected - consider adding agenda preparation and follow-up tasks');
+                if (!lowerText.includes('agenda')) {
+                    suggestions.push('📋 Add "Prepare agenda" as a separate task');
+                }
+            }
+            
+            // Deadline and urgency suggestions
+            if (lowerText.match(/\b(deadline|due|urgent|asap|critical|immediate)\b/)) {
+                suggestions.push('⚡ Urgent tasks detected - these will be marked as high priority');
+                suggestions.push('🎯 Consider breaking urgent tasks into smaller, manageable steps');
+            }
+            
+            // Client work suggestions
+            if (lowerText.match(/\b(follow up|followup|client|customer|stakeholder|contact)\b/)) {
+                suggestions.push('🤝 Client-related tasks detected - will be categorized as client work');
+                if (lowerText.includes('follow up') || lowerText.includes('followup')) {
+                    suggestions.push('📞 Set specific follow-up dates to track progress');
+                }
+            }
+            
+            // Documentation suggestions
+            if (lowerText.match(/\b(report|document|documentation|write|prepare|create)\b/)) {
+                suggestions.push('📝 Documentation tasks found - consider breaking into research, draft, and review phases');
+            }
+            
+            // Project management suggestions
+            if (lowerText.match(/\b(project|plan|timeline|milestone|deliverable)\b/)) {
+                suggestions.push('📊 Project tasks detected - consider adding milestone tracking');
+                suggestions.push('⏰ Add specific deadlines to keep project on track');
+            }
+            
+            // Email and communication suggestions
+            if (lowerText.match(/\b(email|send|notify|inform|update)\b/)) {
+                suggestions.push('📧 Communication tasks found - consider batching similar emails together');
+            }
+            
+            // Time-based suggestions
+            if (lowerText.match(/\b(today|tomorrow|this week|next week|monday|tuesday|wednesday|thursday|friday)\b/)) {
+                suggestions.push('📅 Time-specific tasks detected - due dates will be automatically set');
+                suggestions.push('⏰ Use Pomodoro timer for time-sensitive tasks');
+            }
+            
+            // Administrative suggestions
+            if (lowerText.match(/\b(admin|paperwork|filing|form|submit|approve|process)\b/)) {
+                suggestions.push('📋 Administrative tasks found - these will be categorized as admin work');
+                suggestions.push('🗂️ Consider batching similar admin tasks together');
+            }
+            
+            // Learning and development suggestions
+            if (lowerText.match(/\b(learn|study|training|course|skill|practice|research)\b/)) {
+                suggestions.push('🎓 Learning tasks detected - will be marked as personal development');
+                suggestions.push('📚 Consider setting aside dedicated time blocks for learning');
+            }
+            
+            // General productivity suggestions
+            if (text.split(/[.!?;,\n]/).length > 5) {
+                suggestions.push('🚀 Multiple tasks detected - smart extraction will organize them by priority and category');
+            }
+            
+            if (lowerText.length > 200) {
+                suggestions.push('📊 Large text block - extraction will identify the most actionable items');
+            }
+            
+            // Add motivational suggestion if we have suggestions
+            if (suggestions.length > 0) {
+                const motivational = [
+                    '✨ Smart system will automatically prioritize and categorize your tasks',
+                    '🎯 Focus mode will help you tackle high-priority items first',
+                    '⚡ Use bulk actions to manage multiple tasks efficiently'
+                ];
+                suggestions.push(motivational[Math.floor(Math.random() * motivational.length)]);
+            }
+            
+            return suggestions;
+        }
+
+        async function pasteFromClipboard() {
+            try {
+                const text = await navigator.clipboard.readText();
+                document.getElementById('textInput').value = text;
+                analyzeText();
+                showNotification('Text pasted from clipboard!', 'success');
+            } catch (err) {
+                showNotification('Unable to access clipboard', 'error');
+            }
+        }
+
+        function clearInput() {
+            document.getElementById('textInput').value = '';
+            document.getElementById('smartSuggestions').classList.add('hidden');
+            document.getElementById('charCount').textContent = '0 characters';
+        }
+
+        function createTodoList() {
+            const input = document.getElementById('textInput').value.trim();
+            
+            if (!input) {
+                showNotification('Please enter some text to extract tasks from!', 'error');
+                return;
+            }
+
+            document.getElementById('extractionStatus').textContent = 'Smart system is analyzing your text...';
+            
+            setTimeout(() => {
+                const newTasks = parseBusinessText(input);
+                
+                if (newTasks.length === 0) {
+                    showNotification('No actionable tasks found. Try adding more specific action items!', 'error');
+                    document.getElementById('extractionStatus').textContent = 'Ready to extract tasks';
+                    return;
+                }
+
+                tasks = [...tasks, ...newTasks];
+                renderTodoList();
+                updateStats();
+                
+                document.getElementById('todoContainer').classList.remove('hidden');
+                document.getElementById('emptyState').classList.add('hidden');
+                document.getElementById('textInput').value = '';
+                document.getElementById('smartSuggestions').classList.add('hidden');
+                document.getElementById('extractionStatus').textContent = `Extracted ${newTasks.length} tasks successfully!`;
+                
+                addRecentActivity(`Extracted ${newTasks.length} tasks from text`);
+                showNotification(`Successfully extracted ${newTasks.length} tasks!`, 'success');
+                
+                setTimeout(() => {
+                    document.getElementById('extractionStatus').textContent = 'Ready to extract tasks';
+                }, 3000);
+            }, 1500);
+        }
+
+        function parseBusinessText(input) {
+            let taskTexts = [];
+            
+            // Advanced parsing with multiple strategies
+            const text = input.trim();
+            
+            // Strategy 1: Look for explicit task indicators
+            const taskIndicators = /(?:^|\n)\s*(?:[-•*]|\d+[\.)]\s*|(?:action item|todo|task|deliverable|objective|need to|must|should|have to|remember to)[:.]?\s*)/gi;
+            const explicitTasks = text.split(taskIndicators).filter(t => t.trim().length > 0);
+            
+            if (explicitTasks.length > 1) {
+                taskTexts = explicitTasks;
+            } else {
+                // Strategy 2: Split by common delimiters
+                if (text.includes('\n')) {
+                    taskTexts = text.split('\n');
+                } else if (text.includes(';')) {
+                    taskTexts = text.split(';');
+                } else if (text.includes(',') && text.split(',').length > 2) {
+                    taskTexts = text.split(',');
+                } else {
+                    // Strategy 3: Extract action-oriented sentences
+                    const sentences = text.match(/[^.!?]+[.!?]+/g) || [text];
+                    taskTexts = sentences.filter(sentence => {
+                        const actionWords = /\b(need|must|should|have to|will|going to|plan to|schedule|prepare|create|update|review|send|call|email|meet|discuss|analyze|complete|finish|deliver|submit|follow up|contact|organize|arrange|book|confirm)\b/i;
+                        return actionWords.test(sentence);
+                    });
+                    
+                    // If no action sentences found, split all sentences
+                    if (taskTexts.length === 0) {
+                        taskTexts = sentences;
+                    }
+                }
+            }
+            
+            return taskTexts
+                .map(task => task.trim())
+                .filter(task => task.length > 5) // Minimum meaningful length
+                .map(task => {
+                    // Clean up the task text
+                    task = task.replace(/^[-•*]\s*/, '');
+                    task = task.replace(/^\d+[\.)]\s*/, '');
+                    task = task.replace(/^(action item|todo|task|deliverable|objective|need to|must|should|have to|remember to)[:.]?\s*/i, '');
+                    task = task.replace(/[.!?]+$/, '');
+                    
+                    // Ensure it starts with a capital letter
+                    task = task.charAt(0).toUpperCase() + task.slice(1);
+                    
+                    // Make it more action-oriented if needed
+                    if (!task.match(/^(prepare|create|update|review|send|call|email|meet|discuss|analyze|complete|finish|deliver|submit|follow up|contact|organize|arrange|book|confirm|schedule|plan|write|develop|design|test|implement|research|investigate|coordinate|manage|track|monitor|evaluate|assess|approve|reject|delegate|assign|prioritize|optimize|improve|fix|resolve|troubleshoot|document|report|present|demo|train|learn|study|practice)/i)) {
+                        // Add action verb if missing
+                        if (task.match(/\b(meeting|call|presentation|demo|interview|conference|discussion)\b/i)) {
+                            task = 'Attend ' + task.toLowerCase();
+                        } else if (task.match(/\b(report|document|proposal|plan|analysis|summary)\b/i)) {
+                            task = 'Prepare ' + task.toLowerCase();
+                        } else if (task.match(/\b(client|customer|stakeholder|vendor|partner)\b/i)) {
+                            task = 'Contact ' + task.toLowerCase();
+                        } else if (task.match(/\b(email|message|notification)\b/i)) {
+                            task = 'Send ' + task.toLowerCase();
+                        } else {
+                            task = 'Complete ' + task.toLowerCase();
+                        }
+                        task = task.charAt(0).toUpperCase() + task.slice(1);
+                    }
+                    
+                    // Detect priority based on keywords and context
+                    let priority = 'medium';
+                    const highPriorityWords = /\b(urgent|asap|critical|immediate|deadline|due today|emergency|priority|important|crucial|vital|essential|must|required|needed asap)\b/i;
+                    const lowPriorityWords = /\b(low priority|when possible|eventually|nice to have|optional|later|someday|maybe|consider|explore|investigate)\b/i;
+                    
+                    if (highPriorityWords.test(task)) {
+                        priority = 'high';
+                    } else if (lowPriorityWords.test(task)) {
+                        priority = 'low';
+                    }
+                    
+                    // Detect category based on content
+                    let category = 'project';
+                    if (task.match(/\b(meeting|call|presentation|demo|interview|conference|discussion|attend|speak|present|demo)\b/i)) {
+                        category = 'meeting';
+                    } else if (task.match(/\b(client|customer|stakeholder|vendor|partner|external|contact|follow up|call|email)\b/i)) {
+                        category = 'client';
+                    } else if (task.match(/\b(admin|paperwork|filing|documentation|compliance|report|form|submit|approve|process|administrative)\b/i)) {
+                        category = 'admin';
+                    } else if (task.match(/\b(personal|lunch|break|training|learning|development|study|practice|skill|course)\b/i)) {
+                        category = 'personal';
+                    }
+                    
+                    // Extract due dates
+                    let dueDate = null;
+                    const dueDatePatterns = [
+                        /\b(today|tomorrow|this week|next week|this month|next month)\b/i,
+                        /\b(monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b/i,
+                        /\b(january|february|march|april|may|june|july|august|september|october|november|december)\s+\d{1,2}\b/i,
+                        /\b\d{1,2}\/\d{1,2}\/\d{2,4}\b/,
+                        /\bdue\s+(on\s+)?([^,.\n]+)/i
+                    ];
+                    
+                    for (const pattern of dueDatePatterns) {
+                        const match = task.match(pattern);
+                        if (match) {
+                            const dateStr = match[0].toLowerCase();
+                            const now = new Date();
+                            
+                            if (dateStr.includes('today')) {
+                                dueDate = new Date(now);
+                                priority = 'high';
+                            } else if (dateStr.includes('tomorrow')) {
+                                dueDate = new Date(now.getTime() + 24 * 60 * 60 * 1000);
+                                priority = 'high';
+                            } else if (dateStr.includes('this week')) {
+                                dueDate = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000);
+                            } else if (dateStr.includes('next week')) {
+                                dueDate = new Date(now.getTime() + 14 * 24 * 60 * 60 * 1000);
+                            }
+                            break;
+                        }
+                    }
+                    
+                    return {
+                        id: ++taskIdCounter,
+                        text: task.trim(),
+                        completed: false,
+                        priority: priority,
+                        category: category,
+                        createdAt: new Date(),
+                        dueDate: dueDate,
+                        timeSpent: 0,
+                        tags: extractTags(task),
+                        isUrgent: priority === 'high' || (dueDate && dueDate <= new Date(Date.now() + 24 * 60 * 60 * 1000))
+                    };
+                })
+                .filter(task => task.text.length > 3 && !task.text.match(/^(and|or|but|so|the|a|an|in|on|at|to|for|of|with|by)$/i));
+        }
+
+        function extractTags(text) {
+            const tags = [];
+            const hashTags = text.match(/#\w+/g);
+            if (hashTags) {
+                tags.push(...hashTags.map(tag => tag.substring(1)));
+            }
+            return tags;
+        }
+
+        function renderTodoList() {
+            const todoList = document.getElementById('todoList');
+            let filteredTasks = tasks;
+            
+            // Apply regular filters
+            if (currentFilter.priority) {
+                filteredTasks = filteredTasks.filter(task => task.priority === currentFilter.priority);
+            }
+            if (currentFilter.category) {
+                filteredTasks = filteredTasks.filter(task => task.category === currentFilter.category);
+            }
+            
+            // Apply smart filters
+            if (currentFilter.smart === 'focus') {
+                filteredTasks = filteredTasks.filter(task => task.priority === 'high' && !task.completed);
+            } else if (currentFilter.smart === 'today') {
+                const today = new Date().toDateString();
+                filteredTasks = filteredTasks.filter(task => 
+                    task.createdAt.toDateString() === today || 
+                    (task.dueDate && task.dueDate.toDateString() === today)
+                );
+            } else if (currentFilter.smart === 'urgent') {
+                filteredTasks = filteredTasks.filter(task => 
+                    (task.priority === 'high' && !task.completed) || task.isUrgent
+                );
+            }
+
+            // Update filter badge
+            const filterBadge = document.getElementById('activeFilterBadge');
+            if (currentFilter.smart || currentFilter.priority || currentFilter.category) {
+                let filterText = '';
+                if (currentFilter.smart === 'focus') filterText = 'Focus Mode';
+                else if (currentFilter.smart === 'today') filterText = 'Today\'s Tasks';
+                else if (currentFilter.smart === 'urgent') filterText = 'Urgent Tasks';
+                else if (currentFilter.priority) filterText = `${currentFilter.priority} Priority`;
+                else if (currentFilter.category) filterText = currentFilter.category;
+                
+                filterBadge.textContent = filterText;
+                filterBadge.classList.remove('hidden');
+            } else {
+                filterBadge.classList.add('hidden');
+            }
+
+            document.getElementById('taskCounter').textContent = `${filteredTasks.length} task${filteredTasks.length !== 1 ? 's' : ''}`;
+
+            const getPriorityIcon = (priority) => {
+                switch(priority) {
+                    case 'high': return '🔴';
+                    case 'medium': return '🟡';
+                    case 'low': return '🟢';
+                    default: return '⚪';
+                }
+            };
+
+            const getCategoryIcon = (category) => {
+                switch(category) {
+                    case 'meeting': return '👥';
+                    case 'project': return '📊';
+                    case 'admin': return '📋';
+                    case 'client': return '🤝';
+                    case 'personal': return '👤';
+                    default: return '📝';
+                }
+            };
+
+            todoList.innerHTML = filteredTasks.map(task => `
+                <div class="task-item fade-in border-2 rounded-xl p-6 ${task.completed ? 'completed' : ''} priority-${task.priority} ${task.isUrgent && !task.completed ? 'overdue-task' : ''} relative ${selectedTasks.has(task.id) ? 'ring-4 ring-blue-300' : ''}" 
+                     data-task-id="${task.id}" 
+                     draggable="true" 
+                     ondragstart="handleDragStart(event, ${task.id})"
+                     ondragend="handleDragEnd(event)"
+                     ondragover="handleDragOver(event)"
+                     ondrop="handleDrop(event)"
+                     ondragleave="handleDragLeave(event)">
+                    ${!task.completed && task.priority === 'high' ? '<div class="priority-indicator"></div>' : ''}
+                    ${task.isUrgent && !task.completed ? '<div class="absolute top-2 left-2 bg-red-500 text-white text-xs px-2 py-1 rounded-full font-bold animate-pulse">URGENT</div>' : ''}
+                    <div class="flex items-start space-x-4">
+                        <div class="flex items-center space-x-3">
+                            <input type="checkbox" ${selectedTasks.has(task.id) ? 'checked' : ''} onchange="toggleTaskSelection(${task.id})" class="w-4 h-4 text-purple-600 rounded focus:ring-purple-500">
+                            <input 
+                                type="checkbox" 
+                                ${task.completed ? 'checked' : ''} 
+                                onchange="toggleTask(${task.id})"
+                                class="w-5 h-5 text-green-600 rounded focus:ring-green-500"
+                            >
+                        </div>
+                        <div class="flex-1 min-w-0">
+                            <div class="flex items-center justify-between">
+                                <div class="flex items-center space-x-3 flex-1">
+                                    <span class="text-2xl">${getPriorityIcon(task.priority)}</span>
+                                    <div class="flex-1" id="task-content-${task.id}">
+                                        ${currentlyEditing === task.id ? `
+                                            <div class="edit-form" onclick="event.stopPropagation()">
+                                                <div class="flex flex-col space-y-3">
+                                                    <input 
+                                                        type="text" 
+                                                        id="edit-input-${task.id}" 
+                                                        value="${task.text}" 
+                                                        class="w-full text-sm border-2 border-blue-300 rounded-lg px-4 py-3 focus:ring-4 focus:ring-blue-500/20 focus:border-blue-500"
+                                                        onkeydown="handleEditKeydown(event, ${task.id})"
+                                                        onclick="event.stopPropagation()"
+                                                    >
+                                                    <div class="flex items-center space-x-3">
+                                                        <select id="edit-priority-${task.id}" class="text-sm border-2 border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500" onclick="event.stopPropagation()">
+                                                            <option value="high" ${task.priority === 'high' ? 'selected' : ''}>🔴 High Priority</option>
+                                                            <option value="medium" ${task.priority === 'medium' ? 'selected' : ''}>🟡 Medium Priority</option>
+                                                            <option value="low" ${task.priority === 'low' ? 'selected' : ''}>🟢 Low Priority</option>
+                                                        </select>
+                                                        <select id="edit-category-${task.id}" class="text-sm border-2 border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500" onclick="event.stopPropagation()">
+                                                            <option value="meeting" ${task.category === 'meeting' ? 'selected' : ''}>👥 Meeting</option>
+                                                            <option value="project" ${task.category === 'project' ? 'selected' : ''}>📊 Project</option>
+                                                            <option value="admin" ${task.category === 'admin' ? 'selected' : ''}>📋 Admin</option>
+                                                            <option value="client" ${task.category === 'client' ? 'selected' : ''}>🤝 Client</option>
+                                                            <option value="personal" ${task.category === 'personal' ? 'selected' : ''}>👤 Personal</option>
+                                                        </select>
+                                                    </div>
+                                                    <div class="flex items-center space-x-3 justify-end">
+                                                        <button 
+                                                            onclick="saveEdit(${task.id}); event.stopPropagation();" 
+                                                            class="bg-gradient-to-r from-green-600 to-emerald-600 text-white px-4 py-2 rounded-lg text-sm font-semibold hover:from-green-700 hover:to-emerald-700 transition-all duration-300 shadow-lg"
+                                                        >
+                                                            ✓ Save Changes
+                                                        </button>
+                                                        <button 
+                                                            onclick="cancelEdit(${task.id}); event.stopPropagation();" 
+                                                            class="bg-gradient-to-r from-gray-600 to-slate-600 text-white px-4 py-2 rounded-lg text-sm font-semibold hover:from-gray-700 hover:to-slate-700 transition-all duration-300 shadow-lg"
+                                                        >
+                                                            ✕ Cancel
+                                                        </button>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        ` : `
+                                            <div class="cursor-pointer hover:bg-gray-50 px-3 py-2 rounded-lg transition-all duration-300" onclick="editTask(${task.id})">
+                                                <p class="text-base font-medium text-gray-900 ${task.completed ? 'line-through opacity-60' : ''}" title="Click to edit">${task.text}</p>
+                                                ${task.tags.length > 0 ? `<div class="flex items-center space-x-1 mt-2">${task.tags.map(tag => `<span class="bg-blue-100 text-blue-800 px-2 py-1 rounded-full text-xs font-medium">#${tag}</span>`).join('')}</div>` : ''}
+                                            </div>
+                                        `}
+                                    </div>
+                                </div>
+                                <div class="flex items-center space-x-2">
+                                    <button 
+                                        onclick="editTask(${task.id})" 
+                                        class="text-gray-400 hover:text-blue-500 transition-colors duration-300 p-2 rounded-lg hover:bg-blue-50"
+                                        title="Edit task"
+                                    >
+                                        <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+                                            <path d="M13.586 3.586a2 2 0 112.828 2.828l-.793.793-2.828-2.828.793-.793zM11.379 5.793L3 14.172V17h2.828l8.38-8.379-2.83-2.828z"></path>
+                                        </svg>
+                                    </button>
+                                    <button 
+                                        onclick="duplicateTask(${task.id})" 
+                                        class="text-gray-400 hover:text-green-500 transition-colors duration-300 p-2 rounded-lg hover:bg-green-50"
+                                        title="Duplicate task"
+                                    >
+                                        <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+                                            <path d="M7 7h10v10H7z"></path>
+                                            <path d="M5 5h10v10H5z"></path>
+                                        </svg>
+                                    </button>
+                                    <button 
+                                        onclick="deleteTask(${task.id})" 
+                                        class="text-gray-400 hover:text-red-500 transition-colors duration-300 p-2 rounded-lg hover:bg-red-50"
+                                        title="Delete task"
+                                    >
+                                        <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+                                            <path fill-rule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clip-rule="evenodd"></path>
+                                        </svg>
+                                    </button>
+                                </div>
+                            </div>
+                            ${currentlyEditing !== task.id ? `
+                                <div class="flex items-center justify-between mt-4">
+                                    <div class="flex items-center space-x-3">
+                                        <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold category-${task.category} text-white shadow-lg">
+                                            ${getCategoryIcon(task.category)} ${task.category.charAt(0).toUpperCase() + task.category.slice(1)}
+                                        </span>
+                                        <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold ${
+                                            task.priority === 'high' ? 'bg-red-100 text-red-800 border-2 border-red-200' :
+                                            task.priority === 'medium' ? 'bg-yellow-100 text-yellow-800 border-2 border-yellow-200' :
+                                            'bg-green-100 text-green-800 border-2 border-green-200'
+                                        }">
+                                            ${getPriorityIcon(task.priority)} ${task.priority.charAt(0).toUpperCase() + task.priority.slice(1)} Priority
+                                        </span>
+                                        ${task.priority === 'high' && !task.completed ? '<span class="text-xs text-red-600 font-bold animate-pulse bg-red-100 px-2 py-1 rounded-full">🚨 URGENT</span>' : ''}
+                                    </div>
+                                    <div class="flex items-center space-x-2 text-xs text-gray-500">
+                                        <span>📅 ${task.createdAt.toLocaleDateString()}</span>
+                                        ${task.timeSpent > 0 ? `<span>⏱️ ${Math.round(task.timeSpent / 60)}m</span>` : ''}
+                                    </div>
+                                </div>
+                            ` : ''}
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+
+            // Focus the input if we're editing
+            if (currentlyEditing) {
+                setTimeout(() => {
+                    const input = document.getElementById(`edit-input-${currentlyEditing}`);
+                    if (input) {
+                        input.focus();
+                        input.select();
+                    }
+                }, 100);
+            }
+        }
+
+        function updateStats() {
+            const totalCount = tasks.length;
+            const completedCount = tasks.filter(task => task.completed).length;
+            const highPriorityCount = tasks.filter(task => task.priority === 'high' && !task.completed).length;
+            const urgentCount = tasks.filter(task => (task.priority === 'high' && !task.completed) || task.isUrgent).length;
+            const progress = totalCount > 0 ? Math.round((completedCount / totalCount) * 100) : 0;
+            const productivityScore = calculateProductivityScore();
+
+            document.getElementById('totalCount').textContent = totalCount;
+            document.getElementById('completedCount').textContent = completedCount;
+            document.getElementById('highPriorityCount').textContent = highPriorityCount;
+            document.getElementById('urgentCount').textContent = urgentCount;
+            document.getElementById('productivityScore').textContent = productivityScore + '%';
+            document.getElementById('progressBar').style.width = progress + '%';
+            document.getElementById('progressText').textContent = progress + '% Complete';
+            document.getElementById('progressPercent').textContent = progress + '%';
+            
+            // Update circular progress
+            const circumference = 2 * Math.PI * 28;
+            const offset = circumference - (progress / 100) * circumference;
+            document.getElementById('progressRing').style.strokeDashoffset = offset;
+
+            // Update focus time
+            const focusHours = Math.floor(focusTime / 3600);
+            const focusMinutes = Math.floor((focusTime % 3600) / 60);
+            document.getElementById('focusTime').textContent = `${focusHours}h ${focusMinutes}m`;
+
+            updateCategoryStats();
+            
+            // Auto-refresh AI insights when stats change
+            refreshInsights();
+        }
+
+        function calculateProductivityScore() {
+            if (tasks.length === 0) return 0;
+            
+            const completedTasks = tasks.filter(task => task.completed);
+            const highPriorityCompleted = completedTasks.filter(task => task.priority === 'high').length;
+            const mediumPriorityCompleted = completedTasks.filter(task => task.priority === 'medium').length;
+            const lowPriorityCompleted = completedTasks.filter(task => task.priority === 'low').length;
+            
+            const weightedScore = (highPriorityCompleted * 3) + (mediumPriorityCompleted * 2) + (lowPriorityCompleted * 1);
+            const maxPossibleScore = tasks.length * 3; // Assuming all tasks are high priority
+            
+            return Math.round((weightedScore / maxPossibleScore) * 100);
+        }
+
+        function updateCategoryStats() {
+            const categories = [
+                { name: 'meeting', icon: '👥', color: 'text-blue-600', bgColor: 'bg-blue-50' },
+                { name: 'project', icon: '📊', color: 'text-purple-600', bgColor: 'bg-purple-50' },
+                { name: 'admin', icon: '📋', color: 'text-cyan-600', bgColor: 'bg-cyan-50' },
+                { name: 'client', icon: '🤝', color: 'text-green-600', bgColor: 'bg-green-50' },
+                { name: 'personal', icon: '👤', color: 'text-orange-600', bgColor: 'bg-orange-50' }
+            ];
+            
+            const categoryStats = document.getElementById('categoryStats');
+            categoryStats.innerHTML = categories.map(cat => {
+                const totalCount = tasks.filter(task => task.category === cat.name).length;
+                const activeCount = tasks.filter(task => task.category === cat.name && !task.completed).length;
+                const completedCount = totalCount - activeCount;
+                const percentage = totalCount > 0 ? Math.round((completedCount / totalCount) * 100) : 0;
+                
+                return `
+                    <div class="flex items-center justify-between p-3 ${cat.bgColor} rounded-lg transition-all duration-300 hover:shadow-md cursor-pointer" onclick="filterByCategory('${cat.name}')">
+                        <div class="flex items-center space-x-3">
+                            <span class="text-lg">${cat.icon}</span>
+                            <div>
+                                <span class="text-sm font-semibold text-gray-800 capitalize">${cat.name}</span>
+                                <div class="text-xs text-gray-600">${percentage}% complete</div>
+                            </div>
+                        </div>
+                        <div class="flex items-center space-x-2">
+                            <span class="text-sm font-bold ${cat.color}">${activeCount}</span>
+                            <span class="text-xs text-gray-400">/ ${totalCount}</span>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function filterByCategory(category) {
+            document.getElementById('filterCategory').value = category;
+            filterTasks();
+        }
+
+        // Enhanced task management functions
+        function toggleTask(taskId) {
+            const task = tasks.find(t => t.id === taskId);
+            if (task) {
+                task.completed = !task.completed;
+                if (task.completed) {
+                    task.completedAt = new Date();
+                    addRecentActivity(`Completed: ${task.text.substring(0, 30)}...`);
+                    showNotification('Task completed! 🎉', 'success');
+                } else {
+                    delete task.completedAt;
+                    addRecentActivity(`Reopened: ${task.text.substring(0, 30)}...`);
+                }
+                renderTodoList();
+                updateStats();
+            }
+        }
+
+        function editTask(taskId) {
+            if (currentlyEditing && currentlyEditing !== taskId) {
+                cancelEdit(currentlyEditing);
+            }
+            currentlyEditing = taskId;
+            renderTodoList();
+        }
+
+        function saveEdit(taskId) {
+            const task = tasks.find(t => t.id === taskId);
+            if (!task) return;
+            
+            const newText = document.getElementById(`edit-input-${taskId}`).value.trim();
+            const newPriority = document.getElementById(`edit-priority-${taskId}`).value;
+            const newCategory = document.getElementById(`edit-category-${taskId}`).value;
+            
+            if (!newText) {
+                showNotification('Task text cannot be empty!', 'error');
+                return;
+            }
+            
+            task.text = newText;
+            task.priority = newPriority;
+            task.category = newCategory;
+            task.updatedAt = new Date();
+            
+            currentlyEditing = null;
+            renderTodoList();
+            updateStats();
+            addRecentActivity(`Updated: ${task.text.substring(0, 30)}...`);
+            showNotification('Task updated successfully!', 'success');
+        }
+
+        function cancelEdit(taskId) {
+            currentlyEditing = null;
+            renderTodoList();
+        }
+
+        function handleEditKeydown(event, taskId) {
+            if (event.key === 'Enter') {
+                event.preventDefault();
+                saveEdit(taskId);
+            } else if (event.key === 'Escape') {
+                event.preventDefault();
+                cancelEdit(taskId);
+            }
+        }
+
+        function deleteTask(taskId) {
+            const task = tasks.find(t => t.id === taskId);
+            if (task) {
+                tasks = tasks.filter(t => t.id !== taskId);
+                if (currentlyEditing === taskId) {
+                    currentlyEditing = null;
+                }
+                selectedTasks.delete(taskId);
+                renderTodoList();
+                updateStats();
+                addRecentActivity(`Deleted: ${task.text.substring(0, 30)}...`);
+                showNotification('Task deleted', 'info');
+                
+                if (tasks.length === 0) {
+                    document.getElementById('todoContainer').classList.add('hidden');
+                    document.getElementById('emptyState').classList.remove('hidden');
+                }
+            }
+        }
+
+        function duplicateTask(taskId) {
+            const task = tasks.find(t => t.id === taskId);
+            if (task) {
+                const newTask = {
+                    ...task,
+                    id: ++taskIdCounter,
+                    text: task.text + ' (Copy)',
+                    completed: false,
+                    createdAt: new Date(),
+                    timeSpent: 0
+                };
+                tasks.push(newTask);
+                renderTodoList();
+                updateStats();
+                addRecentActivity(`Duplicated: ${task.text.substring(0, 30)}...`);
+                showNotification('Task duplicated!', 'success');
+            }
+        }
+
+        function addQuickTask() {
+            const input = document.getElementById('quickTaskInput');
+            const priority = document.getElementById('quickPriority').value;
+            const category = document.getElementById('quickCategory').value;
+            const taskText = input.value.trim();
+            
+            if (!taskText) {
+                showNotification('Please enter a task!', 'error');
+                return;
+            }
+            
+            const newTask = {
+                id: ++taskIdCounter,
+                text: taskText.charAt(0).toUpperCase() + taskText.slice(1),
+                completed: false,
+                priority: priority,
+                category: category,
+                createdAt: new Date(),
+                dueDate: null,
+                timeSpent: 0,
+                tags: extractTags(taskText),
+                isUrgent: priority === 'high' && Math.random() > 0.8
+            };
+            
+            tasks.push(newTask);
+            renderTodoList();
+            updateStats();
+            input.value = '';
+            input.focus();
+            
+            addRecentActivity(`Added: ${newTask.text.substring(0, 30)}...`);
+            showNotification('Task added successfully!', 'success');
+            
+            document.getElementById('todoContainer').classList.remove('hidden');
+            document.getElementById('emptyState').classList.add('hidden');
+        }
+
+        function handleQuickTaskEnter(event) {
+            if (event.key === 'Enter') {
+                addQuickTask();
+            }
+        }
+
+        // Enhanced filtering and bulk operations
+        function filterTasks() {
+            currentFilter.priority = document.getElementById('filterPriority').value;
+            currentFilter.category = document.getElementById('filterCategory').value;
+            renderTodoList();
+        }
+
+        function toggleBulkActions() {
+            const panel = document.getElementById('bulkActionsPanel');
+            panel.classList.toggle('hidden');
+        }
+
+        function toggleTaskSelection(taskId) {
+            if (selectedTasks.has(taskId)) {
+                selectedTasks.delete(taskId);
+            } else {
+                selectedTasks.add(taskId);
+            }
+            document.getElementById('selectedCount').textContent = `${selectedTasks.size} selected`;
+            renderTodoList();
+        }
+
+        function toggleSelectAll() {
+            const selectAll = document.getElementById('selectAll').checked;
+            if (selectAll) {
+                tasks.forEach(task => selectedTasks.add(task.id));
+            } else {
+                selectedTasks.clear();
+            }
+            document.getElementById('selectedCount').textContent = `${selectedTasks.size} selected`;
+            renderTodoList();
+        }
+
+        function bulkComplete() {
+            selectedTasks.forEach(taskId => {
+                const task = tasks.find(t => t.id === taskId);
+                if (task && !task.completed) {
+                    task.completed = true;
+                    task.completedAt = new Date();
+                }
+            });
+            selectedTasks.clear();
+            renderTodoList();
+            updateStats();
+            showNotification('Selected tasks completed!', 'success');
+        }
+
+        function bulkDelete() {
+            if (confirm(`Delete ${selectedTasks.size} selected tasks?`)) {
+                tasks = tasks.filter(task => !selectedTasks.has(task.id));
+                selectedTasks.clear();
+                renderTodoList();
+                updateStats();
+                showNotification('Selected tasks deleted!', 'info');
+            }
+        }
+
+        function bulkChangePriority() {
+            const newPriority = prompt('Enter new priority (high/medium/low):');
+            if (newPriority && ['high', 'medium', 'low'].includes(newPriority)) {
+                selectedTasks.forEach(taskId => {
+                    const task = tasks.find(t => t.id === taskId);
+                    if (task) {
+                        task.priority = newPriority;
+                    }
+                });
+                selectedTasks.clear();
+                renderTodoList();
+                updateStats();
+                showNotification(`Priority changed to ${newPriority}!`, 'success');
+            }
+        }
+
+        // Enhanced utility functions
+        function clearCompleted() {
+            const completedCount = tasks.filter(task => task.completed).length;
+            if (completedCount === 0) {
+                showNotification('No completed tasks to clear!', 'info');
+                return;
+            }
+            
+            if (confirm(`Clear ${completedCount} completed tasks?`)) {
+                tasks = tasks.filter(task => !task.completed);
+                currentlyEditing = null;
+                selectedTasks.clear();
+                renderTodoList();
+                updateStats();
+                addRecentActivity(`Cleared ${completedCount} completed tasks`);
+                showNotification(`Cleared ${completedCount} completed tasks!`, 'success');
+                
+                if (tasks.length === 0) {
+                    document.getElementById('todoContainer').classList.add('hidden');
+                    document.getElementById('emptyState').classList.remove('hidden');
+                }
+            }
+        }
+
+        function sortTasks() {
+            const priorityOrder = { high: 3, medium: 2, low: 1 };
+            tasks.sort((a, b) => {
+                if (a.completed !== b.completed) {
+                    return a.completed ? 1 : -1;
+                }
+                if (!a.completed && !b.completed) {
+                    if (priorityOrder[a.priority] !== priorityOrder[b.priority]) {
+                        return priorityOrder[b.priority] - priorityOrder[a.priority];
+                    }
+                    return a.category.localeCompare(b.category);
+                }
+                return new Date(b.completedAt || 0) - new Date(a.completedAt || 0);
+            });
+            renderTodoList();
+            showNotification('Tasks sorted by priority!', 'success');
+        }
+
+        function exportTasks() {
+            if (tasks.length === 0) {
+                showNotification('No tasks to export!', 'info');
+                return;
+            }
+            
+            const exportData = {
+                exportDate: new Date().toISOString(),
+                totalTasks: tasks.length,
+                completedTasks: tasks.filter(t => t.completed).length,
+                tasks: tasks.map(task => ({
+                    text: task.text,
+                    completed: task.completed,
+                    priority: task.priority,
+                    category: task.category,
+                    createdAt: task.createdAt.toISOString(),
+                    dueDate: task.dueDate ? task.dueDate.toISOString() : null,
+                    tags: task.tags,
+                    isUrgent: task.isUrgent
+                }))
+            };
+            
+            // Create both text and JSON formats
+            const textFormat = `TaskFlow Pro - Task Export
+Generated: ${new Date().toLocaleString()}
+Total Tasks: ${exportData.totalTasks}
+Completed: ${exportData.completedTasks}
+
+TASK LIST:
+${tasks.map((task, index) => 
+    `${index + 1}. ${task.completed ? '✅' : '⭕'} ${task.text}
+   Priority: ${task.priority.toUpperCase()} | Category: ${task.category.toUpperCase()}
+   Created: ${task.createdAt.toLocaleDateString()}${task.dueDate ? ` | Due: ${task.dueDate.toLocaleDateString()}` : ''}
+   ${task.tags.length > 0 ? `Tags: ${task.tags.map(t => '#' + t).join(', ')}` : ''}
+   ${task.isUrgent ? 'URGENT ⚠️' : ''}
+`).join('\n')}
+
+SUMMARY BY CATEGORY:
+${['meeting', 'project', 'admin', 'client', 'personal'].map(cat => {
+    const catTasks = tasks.filter(t => t.category === cat);
+    const completed = catTasks.filter(t => t.completed).length;
+    return `${cat.toUpperCase()}: ${completed}/${catTasks.length} completed`;
+}).join('\n')}
+
+SUMMARY BY PRIORITY:
+${['high', 'medium', 'low'].map(priority => {
+    const priorityTasks = tasks.filter(t => t.priority === priority);
+    const completed = priorityTasks.filter(t => t.completed).length;
+    return `${priority.toUpperCase()}: ${completed}/${priorityTasks.length} completed`;
+}).join('\n')}`;
+            
+            // Offer choice of format
+            const format = confirm('Choose export format:\nOK = Text Format (.txt)\nCancel = JSON Format (.json)');
+            
+            let blob, filename;
+            if (format) {
+                // Text format
+                blob = new Blob([textFormat], { type: 'text/plain' });
+                filename = `taskflow-export-${new Date().toISOString().split('T')[0]}.txt`;
+            } else {
+                // JSON format
+                blob = new Blob([JSON.stringify(exportData, null, 2)], { type: 'application/json' });
+                filename = `taskflow-export-${new Date().toISOString().split('T')[0]}.json`;
+            }
+            
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            
+            showNotification(`Tasks exported successfully as ${format ? 'text' : 'JSON'} file!`, 'success');
+            addRecentActivity(`Exported ${tasks.length} tasks`);
+        }
+
+        function generateReport() {
+            const report = {
+                totalTasks: tasks.length,
+                completedTasks: tasks.filter(t => t.completed).length,
+                highPriorityTasks: tasks.filter(t => t.priority === 'high').length,
+                urgentTasks: tasks.filter(t => t.isUrgent).length,
+                productivityScore: calculateProductivityScore(),
+                categoryBreakdown: {},
+                generatedAt: new Date().toISOString()
+            };
+            
+            ['meeting', 'project', 'admin', 'client', 'personal'].forEach(cat => {
+                report.categoryBreakdown[cat] = {
+                    total: tasks.filter(t => t.category === cat).length,
+                    completed: tasks.filter(t => t.category === cat && t.completed).length
+                };
+            });
+            
+            const reportText = `
+TaskFlow Pro - Productivity Report
+Generated: ${new Date().toLocaleString()}
+
+📊 OVERVIEW
+Total Tasks: ${report.totalTasks}
+Completed: ${report.completedTasks}
+Completion Rate: ${Math.round((report.completedTasks / report.totalTasks) * 100)}%
+High Priority Tasks: ${report.highPriorityTasks}
+Urgent Tasks: ${report.urgentTasks}
+Productivity Score: ${report.productivityScore}%
+Focus Sessions Completed: ${sessionsCompleted}
+
+📋 CATEGORY BREAKDOWN
+${Object.entries(report.categoryBreakdown).map(([cat, data]) => 
+    `${cat.charAt(0).toUpperCase() + cat.slice(1)}: ${data.completed}/${data.total} (${Math.round((data.completed / data.total) * 100) || 0}%)`
+).join('\n')}
+
+🎯 RECOMMENDATIONS
+${report.productivityScore < 50 ? '• Focus on completing high-priority tasks first' : ''}
+${report.highPriorityTasks > 5 ? '• Consider breaking down high-priority tasks into smaller steps' : ''}
+${report.completedTasks === 0 ? '• Start with quick wins to build momentum' : ''}
+${sessionsCompleted < 4 ? '• Try using more Pomodoro sessions to improve focus' : ''}
+            `.trim();
+            
+            const blob = new Blob([reportText], { type: 'text/plain' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `productivity-report-${new Date().toISOString().split('T')[0]}.txt`;
+            a.click();
+            URL.revokeObjectURL(url);
+            
+            showNotification('Productivity report generated!', 'success');
+            addRecentActivity('Generated productivity report');
+        }
+
+        function generateInsights() {
+            refreshInsights();
+            addRecentActivity('Generated smart insights');
+        }
+
+        function refreshInsights() {
+            const insights = [];
+            const quickActions = [];
+            const completionRate = tasks.length > 0 ? (tasks.filter(t => t.completed).length / tasks.length) * 100 : 0;
+            const highPriorityCount = tasks.filter(t => t.priority === 'high' && !t.completed).length;
+            const urgentCount = tasks.filter(t => t.isUrgent && !t.completed).length;
+            const totalTasks = tasks.length;
+            const completedToday = tasks.filter(t => t.completed && t.completedAt && 
+                t.completedAt.toDateString() === new Date().toDateString()).length;
+            
+            // Update productivity score and status
+            const productivityScore = calculateProductivityScore();
+            document.getElementById('smartProductivityScore').textContent = productivityScore + '%';
+            document.getElementById('smartProductivityBar').style.width = productivityScore + '%';
+            
+            let status = '';
+            if (productivityScore >= 80) {
+                status = '🔥 Excellent productivity!';
+            } else if (productivityScore >= 60) {
+                status = '👍 Good momentum';
+            } else if (productivityScore >= 40) {
+                status = '⚡ Building up';
+            } else {
+                status = '🚀 Ready to improve';
+            }
+            document.getElementById('productivityStatus').textContent = status;
+            
+            // Generate insights based on current state
+            if (totalTasks === 0) {
+                insights.push({
+                    icon: '🎯',
+                    title: 'Ready to Start',
+                    message: 'Add some tasks to begin tracking your productivity journey.',
+                    type: 'info'
+                });
+                quickActions.push({
+                    text: 'Add First Task',
+                    action: 'document.getElementById("quickTaskInput").focus()',
+                    color: 'bg-blue-500'
+                });
+            } else {
+                // Completion rate insights
+                if (completionRate > 80) {
+                    insights.push({
+                        icon: '🎉',
+                        title: 'Outstanding Performance',
+                        message: `You've completed ${Math.round(completionRate)}% of your tasks. Keep up the excellent work!`,
+                        type: 'success'
+                    });
+                } else if (completionRate > 50) {
+                    insights.push({
+                        icon: '👍',
+                        title: 'Good Progress',
+                        message: `${Math.round(completionRate)}% completion rate. Focus on finishing remaining tasks.`,
+                        type: 'info'
+                    });
+                    quickActions.push({
+                        text: 'Focus Mode',
+                        action: 'toggleFocusMode()',
+                        color: 'bg-red-500'
+                    });
+                } else {
+                    insights.push({
+                        icon: '💪',
+                        title: 'Room for Growth',
+                        message: `${Math.round(completionRate)}% completion rate. Consider breaking tasks into smaller steps.`,
+                        type: 'warning'
+                    });
+                    quickActions.push({
+                        text: 'Start Pomodoro',
+                        action: 'togglePomodoroTimer()',
+                        color: 'bg-green-500'
+                    });
+                }
+                
+                // High priority task insights
+                if (highPriorityCount > 5) {
+                    insights.push({
+                        icon: '⚠️',
+                        title: 'Priority Overload',
+                        message: `You have ${highPriorityCount} high-priority tasks. Consider delegating or rescheduling some.`,
+                        type: 'warning'
+                    });
+                    quickActions.push({
+                        text: 'Review Priorities',
+                        action: 'showUrgentTasks()',
+                        color: 'bg-orange-500'
+                    });
+                } else if (highPriorityCount > 0) {
+                    insights.push({
+                        icon: '🎯',
+                        title: 'Priority Focus',
+                        message: `${highPriorityCount} high-priority task${highPriorityCount > 1 ? 's' : ''} need${highPriorityCount === 1 ? 's' : ''} your attention.`,
+                        type: 'info'
+                    });
+                }
+                
+                // Urgent task insights
+                if (urgentCount > 0) {
+                    insights.push({
+                        icon: '🚨',
+                        title: 'Urgent Action Required',
+                        message: `${urgentCount} urgent task${urgentCount > 1 ? 's' : ''} require immediate attention.`,
+                        type: 'error'
+                    });
+                    quickActions.push({
+                        text: 'View Urgent',
+                        action: 'showUrgentTasks()',
+                        color: 'bg-red-600'
+                    });
+                }
+                
+                // Work-life balance insight
+                const personalTasks = tasks.filter(t => t.category === 'personal').length;
+                if (personalTasks > totalTasks * 0.3) {
+                    insights.push({
+                        icon: '🏠',
+                        title: 'Great Balance',
+                        message: 'Good work-life balance with personal tasks included!',
+                        type: 'success'
+                    });
+                } else if (personalTasks === 0 && totalTasks > 5) {
+                    insights.push({
+                        icon: '⚖️',
+                        title: 'Consider Balance',
+                        message: 'All tasks are work-related. Consider adding some personal goals.',
+                        type: 'info'
+                    });
+                }
+                
+                // Pomodoro insights
+                if (sessionsCompleted > 0) {
+                    insights.push({
+                        icon: '🍅',
+                        title: 'Focus Champion',
+                        message: `Great job completing ${sessionsCompleted} focus session${sessionsCompleted > 1 ? 's' : ''} today!`,
+                        type: 'success'
+                    });
+                } else if (totalTasks > 3) {
+                    insights.push({
+                        icon: '🍅',
+                        title: 'Try Focus Sessions',
+                        message: 'Use Pomodoro technique to improve focus and productivity.',
+                        type: 'info'
+                    });
+                    quickActions.push({
+                        text: 'Start Timer',
+                        action: 'togglePomodoroTimer()',
+                        color: 'bg-green-500'
+                    });
+                }
+                
+                // Daily progress insight
+                if (completedToday > 0) {
+                    insights.push({
+                        icon: '📅',
+                        title: 'Daily Progress',
+                        message: `You've completed ${completedToday} task${completedToday > 1 ? 's' : ''} today. Keep the momentum!`,
+                        type: 'success'
+                    });
+                }
+                
+                // Category distribution insight
+                const categories = ['meeting', 'project', 'admin', 'client', 'personal'];
+                const categoryDistribution = categories.map(cat => ({
+                    name: cat,
+                    count: tasks.filter(t => t.category === cat).length
+                })).filter(cat => cat.count > 0);
+                
+                if (categoryDistribution.length === 1 && totalTasks > 3) {
+                    insights.push({
+                        icon: '📊',
+                        title: 'Diversify Tasks',
+                        message: `All tasks are in ${categoryDistribution[0].name} category. Consider diversifying your workflow.`,
+                        type: 'info'
+                    });
+                }
+            }
+            
+            // Always add a motivational insight
+            const motivationalInsights = [
+                { icon: '🌟', title: 'You\'ve Got This!', message: 'Every completed task is a step toward your goals.', type: 'success' },
+                { icon: '🚀', title: 'Keep Going!', message: 'Progress, not perfection. You\'re doing great!', type: 'info' },
+                { icon: '💎', title: 'Quality Focus', message: 'Focus on what matters most and let the rest follow.', type: 'info' },
+                { icon: '🎯', title: 'Stay Focused', message: 'Small consistent actions lead to big results.', type: 'success' }
+            ];
+            
+            if (insights.length < 4) {
+                const randomMotivation = motivationalInsights[Math.floor(Math.random() * motivationalInsights.length)];
+                insights.push(randomMotivation);
+            }
+            
+            // Render insights
+            renderSmartInsights(insights, quickActions);
+        }
+
+        function renderSmartInsights(insights, quickActions) {
+            const insightsList = document.getElementById('smartInsightsList');
+            const quickActionsContainer = document.getElementById('smartQuickActions');
+            
+            // Render insights
+            insightsList.innerHTML = insights.map(insight => `
+                <div class="p-3 rounded-lg border-l-4 ${
+                    insight.type === 'success' ? 'bg-green-50 border-green-400' :
+                    insight.type === 'warning' ? 'bg-yellow-50 border-yellow-400' :
+                    insight.type === 'error' ? 'bg-red-50 border-red-400' :
+                    'bg-blue-50 border-blue-400'
+                }">
+                    <div class="flex items-start space-x-3">
+                        <span class="text-lg">${insight.icon}</span>
+                        <div class="flex-1 min-w-0">
+                            <div class="text-sm font-semibold ${
+                                insight.type === 'success' ? 'text-green-800' :
+                                insight.type === 'warning' ? 'text-yellow-800' :
+                                insight.type === 'error' ? 'text-red-800' :
+                                'text-blue-800'
+                            }">${insight.title}</div>
+                            <div class="text-xs ${
+                                insight.type === 'success' ? 'text-green-700' :
+                                insight.type === 'warning' ? 'text-yellow-700' :
+                                insight.type === 'error' ? 'text-red-700' :
+                                'text-blue-700'
+                            } mt-1">${insight.message}</div>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+            
+            // Render quick actions
+            quickActionsContainer.innerHTML = quickActions.map(action => `
+                <button onclick="${action.action}" class="${action.color} text-white px-3 py-1 rounded-full text-xs font-medium hover:opacity-80 transition-opacity">
+                    ${action.text}
+                </button>
+            `).join('');
+            
+            if (quickActions.length === 0) {
+                quickActionsContainer.innerHTML = '<div class="text-xs text-gray-500">No suggested actions at the moment</div>';
+            }
+        }
+
+        // Enhanced drag and drop functionality
+        let draggedTaskId = null;
+        let draggedOverElement = null;
+
+        function handleDragStart(event, taskId) {
+            draggedTaskId = taskId;
+            event.dataTransfer.setData('text/plain', taskId);
+            event.target.classList.add('task-dragging');
+            event.dataTransfer.effectAllowed = 'move';
+        }
+
+        function handleDragEnd(event) {
+            event.target.classList.remove('task-dragging');
+            draggedTaskId = null;
+            draggedOverElement = null;
+            
+            // Remove drag-over styling from all elements
+            document.querySelectorAll('.drag-over').forEach(el => {
+                el.classList.remove('drag-over');
+            });
+        }
+
+        function handleDragOver(event) {
+            event.preventDefault();
+            event.dataTransfer.dropEffect = 'move';
+            
+            const taskElement = event.target.closest('.task-item');
+            if (taskElement && draggedTaskId) {
+                // Remove drag-over from previous element
+                if (draggedOverElement && draggedOverElement !== taskElement) {
+                    draggedOverElement.classList.remove('drag-over');
+                }
+                
+                // Add drag-over to current element
+                taskElement.classList.add('drag-over');
+                draggedOverElement = taskElement;
+            }
+        }
+
+        function handleDrop(event) {
+            event.preventDefault();
+            
+            const dropTarget = event.target.closest('.task-item');
+            if (dropTarget && draggedTaskId) {
+                const targetTaskId = parseInt(dropTarget.dataset.taskId);
+                
+                if (draggedTaskId !== targetTaskId) {
+                    // Find the tasks
+                    const draggedTask = tasks.find(t => t.id === draggedTaskId);
+                    const targetTask = tasks.find(t => t.id === targetTaskId);
+                    
+                    if (draggedTask && targetTask) {
+                        // Remove dragged task from its current position
+                        const draggedIndex = tasks.indexOf(draggedTask);
+                        const targetIndex = tasks.indexOf(targetTask);
+                        
+                        // Reorder tasks array
+                        tasks.splice(draggedIndex, 1);
+                        const newTargetIndex = tasks.indexOf(targetTask);
+                        tasks.splice(newTargetIndex + 1, 0, draggedTask);
+                        
+                        // Re-render the list
+                        renderTodoList();
+                        showNotification('Task reordered successfully!', 'success');
+                        addRecentActivity(`Reordered: ${draggedTask.text.substring(0, 30)}...`);
+                    }
+                }
+            }
+            
+            // Clean up
+            document.querySelectorAll('.drag-over').forEach(el => {
+                el.classList.remove('drag-over');
+            });
+            draggedOverElement = null;
+        }
+
+        // Add drag leave handler to clean up styling
+        function handleDragLeave(event) {
+            const taskElement = event.target.closest('.task-item');
+            if (taskElement && !taskElement.contains(event.relatedTarget)) {
+                taskElement.classList.remove('drag-over');
+            }
+        }
+
+        // Keyboard shortcuts
+        document.addEventListener('keydown', function(e) {
+            if (e.ctrlKey && e.key === 'Enter') {
+                createTodoList();
+            } else if (e.ctrlKey && e.key === 'n') {
+                e.preventDefault();
+                document.getElementById('quickTaskInput').focus();
+            } else if (e.ctrlKey && e.key === 's') {
+                e.preventDefault();
+                sortTasks();
+            }
+        });
+
+        // Close edit mode when clicking outside
+        document.addEventListener('click', function(e) {
+            if (currentlyEditing && !e.target.closest('.edit-form') && !e.target.closest('[onclick*="editTask"]')) {
+                cancelEdit(currentlyEditing);
+            }
+        });
+
+        // Initialize
+        updateStats();
+    </script>
+<script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'96815be9c68b95db',t:'MTc1NDAwOTYxMi4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
